@@ -244,6 +244,9 @@ return [
 
         // Which plugins are enabled
         'plugins' => [
+            'requests' => [
+                'enabled' => true,
+            ],
             'rbacs' => [
                 'enabled' => filter_var(env('PASSBOLT_PLUGINS_RBACS_ENABLED', true), FILTER_VALIDATE_BOOLEAN)
             ],
