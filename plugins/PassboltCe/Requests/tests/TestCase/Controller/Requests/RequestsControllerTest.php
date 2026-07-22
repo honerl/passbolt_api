@@ -6,9 +6,10 @@ namespace Passbolt\Requests\Test\TestCase\Controller\Requests;
 use App\Test\Factory\UserFactory;
 use App\Test\Lib\AppIntegrationTestCase;
 use App\Utility\UuidFactory;
-use PHPUnit\Framework\Assert;
+use Cake\Chronos\Chronos;
 use Passbolt\Requests\Model\Entity\Request;
 use Passbolt\Requests\Test\Factory\RequestFactory;
+use PHPUnit\Framework\Assert;
 
 class RequestsControllerTest extends AppIntegrationTestCase
 {
@@ -150,6 +151,132 @@ class RequestsControllerTest extends AppIntegrationTestCase
         $this->logInAsUser();
 
         $this->getJson('/requests/' . UuidFactory::uuid() . '.json');
+
+        $this->assertError(404);
+    }
+
+    public function testRequestsDeleteController_Success(): void
+    {
+        $admin = UserFactory::make()->admin()->persist();
+        $request = RequestFactory::make()->persist();
+        $this->logInAs($admin);
+
+        $this->deleteJson("/requests/{$request->id}.json");
+
+        $this->assertSuccess();
+    }
+
+    public function testRequestsDeleteController_ErrorNotAuthenticated(): void
+    {
+        $request = RequestFactory::make()->persist();
+
+        $this->deleteJson("/requests/{$request->id}.json");
+
+        $this->assertAuthenticationError();
+    }
+
+    public function testRequestsDeleteController_ErrorNonAdmin(): void
+    {
+        $user = UserFactory::make()->user()->persist();
+        $request = RequestFactory::make()->persist();
+        $this->logInAs($user);
+
+        $this->deleteJson("/requests/{$request->id}.json");
+
+        $this->assertError(403);
+    }
+
+    public function testRequestsDeleteController_ErrorNotFound(): void
+    {
+        $admin = UserFactory::make()->admin()->persist();
+        $this->logInAs($admin);
+
+        $this->deleteJson('/requests/' . UuidFactory::uuid() . '.json');
+
+        $this->assertError(404);
+    }
+
+    public function testRequestsDeleteController_ErrorInvalidUuid(): void
+    {
+        $admin = UserFactory::make()->admin()->persist();
+        $this->logInAs($admin);
+
+        $this->deleteJson('/requests/nope.json');
+
+        $this->assertError(400);
+    }
+
+    public function testRequestsDeleteController_ErrorAlreadyDeleted(): void
+    {
+        $admin = UserFactory::make()->admin()->persist();
+        $request = RequestFactory::make()
+            ->deleted(Chronos::now())
+            ->deletedBy($admin->id)
+            ->persist();
+        $this->logInAs($admin);
+
+        $this->deleteJson("/requests/{$request->id}.json");
+
+        $this->assertError(404);
+    }
+
+    public function testRequestsIndexController_DeletedRequestsExcludedForUser(): void
+    {
+        $user = UserFactory::make()->user()->persist();
+        RequestFactory::make()->employeeId($user->id)->persist();
+        RequestFactory::make()->employeeId($user->id)
+            ->deleted(Chronos::now())
+            ->deletedBy($user->id)
+            ->persist();
+        $this->logInAs($user);
+
+        $this->getJson('/requests.json');
+
+        $this->assertSuccess();
+        $this->assertCount(1, $this->_responseJsonBody);
+    }
+
+    public function testRequestsIndexController_DeletedRequestsExcludedForAdmin(): void
+    {
+        $admin = UserFactory::make()->admin()->persist();
+        RequestFactory::make()->persist();
+        RequestFactory::make()
+            ->deleted(Chronos::now())
+            ->deletedBy($admin->id)
+            ->persist();
+        $this->logInAs($admin);
+
+        $this->getJson('/requests.json');
+
+        $this->assertSuccess();
+        $this->assertCount(1, $this->_responseJsonBody);
+    }
+
+    public function testRequestsViewController_DeletedRequestNotFound(): void
+    {
+        $admin = UserFactory::make()->admin()->persist();
+        $request = RequestFactory::make()
+            ->deleted(Chronos::now())
+            ->deletedBy($admin->id)
+            ->persist();
+        $this->logInAs($admin);
+
+        $this->getJson("/requests/{$request->id}.json");
+
+        $this->assertError(404);
+    }
+
+    public function testRequestsUpdateController_ErrorDeletedRequest(): void
+    {
+        $admin = UserFactory::make()->admin()->persist();
+        $request = RequestFactory::make()
+            ->status(Request::STATUS_PENDING)
+            ->deleted(Chronos::now())
+            ->deletedBy($admin->id)
+            ->persist();
+        $this->logInAs($admin);
+
+        $this->patchJson("/requests/{$request->id}.json", ['status' => Request::STATUS_APPROVED]);
 
         $this->assertError(404);
     }

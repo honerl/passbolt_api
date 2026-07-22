@@ -31,11 +31,9 @@ class RequestsIndexController extends AppController
     public function index(): void
     {
         $this->assertJson();
-
         $requestsIndexService = new RequestsIndexService();
         $requests = $requestsIndexService->find($this->User->getAccessControl());
         $requests = $this->paginate($requests)->items();
-
         $this->success(__('The operation was successful.'), $requests);
     }
 }

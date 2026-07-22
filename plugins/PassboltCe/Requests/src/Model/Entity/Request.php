@@ -18,6 +18,8 @@ use Cake\ORM\Entity;
  * @property \Cake\I18n\DateTime $created
  * @property \Cake\I18n\DateTime $modified
  * @property \Cake\I18n\DateTime|null $completed_at
+ * @property \Cake\I18n\DateTime|null $deleted
+ * @property string|null $deleted_by
  */
 class Request extends Entity
 {
@@ -46,6 +48,8 @@ class Request extends Entity
         'created' => false,
         'modified' => false,
         'completed_at' => false,
+        'deleted' => false,
+        'deleted_by' => false,
         'employee' => false,
         'reviewer' => false,
     ];

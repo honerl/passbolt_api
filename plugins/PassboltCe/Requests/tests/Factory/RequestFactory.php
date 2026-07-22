@@ -59,4 +59,14 @@ class RequestFactory extends CakephpBaseFactory
     {
         return $this->setField('completed_at', $completedAt);
     }
+
+    public function deleted(Chronos $deleted)
+    {
+        return $this->setField('deleted', $deleted);
+    }
+
+    public function deletedBy(string $deletedBy)
+    {
+        return $this->setField('deleted_by', $deletedBy);
+    }
 }

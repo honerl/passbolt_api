@@ -19,7 +19,7 @@ class RequestsIndexService
 
     public function find(UserAccessControl $uac): SelectQuery
     {
-        $query = $this->Requests->find()
+        $query = $this->Requests->find('notDeleted')
             ->contain(['Employees', 'Reviewers']);
 
         if (!$uac->isAdmin()) {

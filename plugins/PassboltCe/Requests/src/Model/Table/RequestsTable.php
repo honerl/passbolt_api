@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace Passbolt\Requests\Model\Table;
 
+use Cake\Database\Expression\QueryExpression;
+use Cake\ORM\Query;
 use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
 use Cake\Validation\Validator;
@@ -38,6 +40,10 @@ class RequestsTable extends Table
         $this->belongsTo('Reviewers', [
             'className' => 'Users',
             'foreignKey' => 'reviewed_by',
+        ]);
+        $this->belongsTo('Deleters', [
+            'className' => 'Users',
+            'foreignKey' => 'deleted_by',
         ]);
     }
 
@@ -100,7 +106,17 @@ class RequestsTable extends Table
             'errorField' => 'reviewed_by',
             'message' => __('The reviewer does not exist.'),
         ]);
+        $rules->addUpdate($rules->existsIn('deleted_by', 'Deleters'), 'deleter_exists', [
+            'allowNullableNulls' => true,
+        ]);
 
         return $rules;
+    }
+
+    public function findNotDeleted(Query $query): Query
+    {
+        return $query->where(function (QueryExpression $exp) {
+            return $exp->isNull($this->aliasField('deleted'));
+        });
     }
 }

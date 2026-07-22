@@ -5,8 +5,10 @@ namespace Passbolt\Requests\Service\Requests;
 
 use App\Error\Exception\ValidationException;
 use App\Utility\UserAccessControl;
+use Cake\Datasource\Exception\RecordNotFoundException;
 use Cake\Http\Exception\ForbiddenException;
 use Cake\Http\Exception\InternalErrorException;
+use Cake\Http\Exception\NotFoundException;
 use Cake\I18n\DateTime;
 use Cake\ORM\TableRegistry;
 use Passbolt\Requests\Model\Dto\RequestUpdateStatusDto;
@@ -32,7 +34,14 @@ class RequestsUpdateService
     {
         $uac->assertIsAdmin();
 
-        $request = $this->Requests->get($id);
+        try {
+            $request = $this->Requests->find('notDeleted')->where([
+                $this->Requests->aliasField('id') => $id,
+            ])->firstOrFail();
+        } catch (RecordNotFoundException $e) {
+            throw new NotFoundException(__('The request does not exist or has been deleted.'), null, $e);
+        }
+
         $status = $requestDto->getStatus();
         $this->assertTransitionAllowed($request, $status);
 

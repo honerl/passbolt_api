@@ -19,7 +19,7 @@ class RequestsViewService
 
     public function get(UserAccessControl $uac, string $id): Request
     {
-        $query = $this->Requests->find()
+        $query = $this->Requests->find('notDeleted')
             ->contain(['Employees', 'Reviewers'])
             ->where([
                 $this->Requests->aliasField('id') => $id,
