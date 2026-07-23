@@ -89,6 +89,23 @@ class SettingsIndexControllerTest extends AppIntegrationTestCase
         $this->assertSame($regex, $this->_responseJsonBody->passbolt->email->validate->regex);
     }
 
+    public function testSettingsIndexController_SuccessAsLU_WithRequestsMeshCentralUrl(): void
+    {
+        $meshCentralUrl = 'https://meshcentral.example.com';
+        putenv('MESH_CENTRAL_URL=' . $meshCentralUrl);
+        try {
+            $this->loadPlugins(['Passbolt/Requests' => ['bootstrap' => true]]);
+
+            $this->logInAsUser();
+            $this->getJson('/settings.json');
+
+            $this->assertSuccess();
+            $this->assertSame($meshCentralUrl, $this->_responseJsonBody->passbolt->plugins->requests->meshCentral->url);
+        } finally {
+            putenv('MESH_CENTRAL_URL');
+        }
+    }
+
     /**
      * Check that calling url without JSON extension throws a 404
      */

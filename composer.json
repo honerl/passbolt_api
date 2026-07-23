@@ -144,7 +144,8 @@
             "Passbolt\\UserKeyPolicies\\": "./plugins/PassboltCe/UserKeyPolicies/src",
             "Passbolt\\ExportPolicies\\": "./plugins/PassboltCe/ExportPolicies/src",
             "Passbolt\\Scim\\": "./plugins/PassboltEe/Scim/src",
-            "Passbolt\\Edition\\": "./plugins/PassboltCe/Edition/src"
+            "Passbolt\\Edition\\": "./plugins/PassboltCe/Edition/src",
+            "Passbolt\\Requests\\": "./plugins/PassboltCe/Requests/src"
         }
     },
     "autoload-dev": {
@@ -190,7 +191,8 @@
             "Passbolt\\UserKeyPolicies\\Test\\": "./plugins/PassboltCe/UserKeyPolicies/tests",
             "Passbolt\\ExportPolicies\\Test\\": "./plugins/PassboltCe/ExportPolicies/tests",
             "Passbolt\\Scim\\Test\\": "./plugins/PassboltEe/Scim/tests",
-            "Passbolt\\Edition\\Test\\": "./plugins/PassboltCe/Edition/tests"
+            "Passbolt\\Edition\\Test\\": "./plugins/PassboltCe/Edition/tests",
+            "Passbolt\\Requests\\Test\\": "./plugins/PassboltCe/Requests/tests"
         }
     },
     "scripts": {
