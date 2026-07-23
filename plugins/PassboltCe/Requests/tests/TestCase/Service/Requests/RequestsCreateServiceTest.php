@@ -8,9 +8,11 @@ use App\Test\Factory\UserFactory;
 use App\Test\Lib\AppTestCase;
 use App\Utility\UuidFactory;
 use Cake\Http\Exception\BadRequestException;
+use Cake\Http\Exception\ForbiddenException;
 use Passbolt\Requests\Model\Dto\RequestCreateDto;
 use Passbolt\Requests\Model\Entity\Request;
 use Passbolt\Requests\Service\Requests\RequestsCreateService;
+use Passbolt\Requests\Test\Factory\RequestFactory;
 
 class RequestsCreateServiceTest extends AppTestCase
 {
@@ -53,6 +55,23 @@ class RequestsCreateServiceTest extends AppTestCase
             'employee_id' => UuidFactory::uuid(),
             'status' => Request::STATUS_APPROVED,
         ]);
+    }
+
+    public function testRequestsCreateService_ErrorAdminCannotCreate(): void
+    {
+        $admin = UserFactory::make()->admin()->persist();
+        $service = new RequestsCreateService();
+        $dto = new RequestCreateDto([
+            'application' => 'Terminal',
+            'reason' => 'Need support.',
+        ]);
+
+        $this->expectException(ForbiddenException::class);
+        try {
+            $service->create($this->makeUac($admin), $dto);
+        } finally {
+            $this->assertSame(0, RequestFactory::count());
+        }
     }
 
     public function testRequestsCreateService_ValidationError(): void

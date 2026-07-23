@@ -5,6 +5,7 @@ namespace Passbolt\Requests\Service\Requests;
 
 use App\Error\Exception\ValidationException;
 use App\Utility\UserAccessControl;
+use Cake\Http\Exception\ForbiddenException;
 use Cake\Http\Exception\InternalErrorException;
 use Cake\ORM\TableRegistry;
 use Passbolt\Requests\Model\Dto\RequestCreateDto;
@@ -15,13 +16,30 @@ class RequestsCreateService
 {
     private RequestsTable $Requests;
 
+    /**
+     * Constructor.
+     *
+     * @param \Passbolt\Requests\Model\Table\RequestsTable|null $requestsTable Requests table.
+     */
     public function __construct(?RequestsTable $requestsTable = null)
     {
         $this->Requests = $requestsTable ?? TableRegistry::getTableLocator()->get('Passbolt/Requests.Requests');
     }
 
+    /**
+     * Create a request.
+     *
+     * @param \App\Utility\UserAccessControl $uac User access control.
+     * @param \Passbolt\Requests\Model\Dto\RequestCreateDto $requestDto Request DTO.
+     * @return \Passbolt\Requests\Model\Entity\Request
+     * @throws \Cake\Http\Exception\ForbiddenException If an administrator tries to create a request.
+     */
     public function create(UserAccessControl $uac, RequestCreateDto $requestDto): Request
     {
+        if ($uac->isAdmin()) {
+            throw new ForbiddenException(__('Administrators cannot create requests.'));
+        }
+
         $request = $this->buildRequestEntity($uac, $requestDto);
         $this->handleValidationErrors($request, __('Could not validate request data.'));
 
@@ -34,6 +52,13 @@ class RequestsCreateService
         return $request;
     }
 
+    /**
+     * Build a request entity.
+     *
+     * @param \App\Utility\UserAccessControl $uac User access control.
+     * @param \Passbolt\Requests\Model\Dto\RequestCreateDto $requestDto Request DTO.
+     * @return \Passbolt\Requests\Model\Entity\Request
+     */
     private function buildRequestEntity(UserAccessControl $uac, RequestCreateDto $requestDto): Request
     {
         $data = $requestDto->toArray();
@@ -55,6 +80,14 @@ class RequestsCreateService
         ]);
     }
 
+    /**
+     * Handle request validation errors.
+     *
+     * @param \Passbolt\Requests\Model\Entity\Request $request Request entity.
+     * @param string $message Error message.
+     * @return void
+     * @throws \App\Error\Exception\ValidationException If the request contains validation errors.
+     */
     private function handleValidationErrors(Request $request, string $message): void
     {
         if ($request->getErrors()) {
