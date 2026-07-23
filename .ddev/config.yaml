@@ -37,6 +37,7 @@ web_environment:
     - EMAIL_TRANSPORT_DEFAULT_PORT=1025
     - EMAIL_DEFAULT_FROM_NAME=Passbolt Local
     - EMAIL_DEFAULT_FROM=noreply@passbolt.local
+    - MESH_CENTRAL_URL=https://mesh.n-compass.online/login?key=thentvofthe360isthe360ofthentv
 corepack_enable: false
 disable_upload_dirs_warning: true
 
