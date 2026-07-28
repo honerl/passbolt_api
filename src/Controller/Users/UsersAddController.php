@@ -18,6 +18,7 @@ namespace App\Controller\Users;
 
 use App\Model\Entity\Role;
 use App\Model\Table\UsersTable;
+use Cake\Http\Exception\BadRequestException;
 use Cake\Http\Exception\ForbiddenException;
 
 /**
@@ -54,9 +55,28 @@ class UsersAddController extends UsersRegisterController
             throw new ForbiddenException(__('Only administrators can add new users.'));
         }
         $data = $this->request->getData();
+        $this->assertWorkstationId($data);
+        $data['profile']['workstation_id'] = trim($data['profile']['workstation_id']);
         $user = $this->Users->register($data, $this->User->getAccessControl());
         $user = $this->Users->findView($user->id, Role::ADMIN)->first();
         $msg = __('The user was successfully added. This user now need to complete the setup.');
         $this->success($msg, $user);
+    }
+
+    /**
+     * Assert a workstation id is provided for admin-created users.
+     *
+     * @param array $data Request data.
+     * @return void
+     */
+    private function assertWorkstationId(array $data): void
+    {
+        $workstationId = $data['profile']['workstation_id'] ?? null;
+        if (!is_string($workstationId) || trim($workstationId) === '') {
+            throw new BadRequestException(__('A Workstation ID is required.'));
+        }
+        if (mb_strlen(trim($workstationId)) > 255) {
+            throw new BadRequestException(__('The Workstation ID length should be maximum 255 characters.'));
+        }
     }
 }

@@ -8,7 +8,6 @@ use Cake\Http\Exception\BadRequestException;
 class RequestCreateDto
 {
     private const ALLOWED_FIELDS = [
-        'machine_id',
         'application',
         'reason',
     ];

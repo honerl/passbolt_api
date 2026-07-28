@@ -25,6 +25,7 @@ use Cake\ORM\Entity;
  * @property string $user_id
  * @property string $first_name
  * @property string $last_name
+ * @property string|null $workstation_id
  * @property \Cake\I18n\DateTime $created
  * @property \Cake\I18n\DateTime $modified
  *
@@ -49,6 +50,7 @@ class Profile extends Entity
         'user_id' => false,
         'first_name' => false,
         'last_name' => false,
+        'workstation_id' => false,
     ];
 
     /**
