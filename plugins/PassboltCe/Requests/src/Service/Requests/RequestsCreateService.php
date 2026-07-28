@@ -4,7 +4,9 @@ declare(strict_types=1);
 namespace Passbolt\Requests\Service\Requests;
 
 use App\Error\Exception\ValidationException;
+use App\Model\Table\UsersTable;
 use App\Utility\UserAccessControl;
+use Cake\Http\Exception\BadRequestException;
 use Cake\Http\Exception\ForbiddenException;
 use Cake\Http\Exception\InternalErrorException;
 use Cake\ORM\TableRegistry;
@@ -16,14 +18,17 @@ class RequestsCreateService
 {
     private RequestsTable $Requests;
 
+    private UsersTable $Users;
+
     /**
      * Constructor.
      *
      * @param \Passbolt\Requests\Model\Table\RequestsTable|null $requestsTable Requests table.
      */
-    public function __construct(?RequestsTable $requestsTable = null)
+    public function __construct(?RequestsTable $requestsTable = null, ?UsersTable $usersTable = null)
     {
         $this->Requests = $requestsTable ?? TableRegistry::getTableLocator()->get('Passbolt/Requests.Requests');
+        $this->Users = $usersTable ?? TableRegistry::getTableLocator()->get('Users');
     }
 
     /**
@@ -63,6 +68,7 @@ class RequestsCreateService
     {
         $data = $requestDto->toArray();
         $data['employee_id'] = $uac->getId();
+        $data['machine_id'] = $this->getWorkstationId($uac);
         $data['status'] = Request::STATUS_PENDING;
         $data['reviewed_by'] = null;
         $data['completed_at'] = null;
@@ -78,6 +84,23 @@ class RequestsCreateService
                 'completed_at' => true,
             ],
         ]);
+    }
+
+    /**
+     * Get the authenticated user's workstation id.
+     *
+     * @param \App\Utility\UserAccessControl $uac User access control.
+     * @return string
+     */
+    private function getWorkstationId(UserAccessControl $uac): string
+    {
+        $user = $this->Users->get($uac->getId(), contain: ['Profiles']);
+        $workstationId = $user->profile->workstation_id ?? null;
+        if (!is_string($workstationId) || trim($workstationId) === '') {
+            throw new BadRequestException(__('No Workstation ID is assigned to your account. Contact an administrator.'));
+        }
+
+        return trim($workstationId);
     }
 
     /**

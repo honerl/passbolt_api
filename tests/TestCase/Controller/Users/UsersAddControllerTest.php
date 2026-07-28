@@ -47,6 +47,7 @@ class UsersAddControllerTest extends AppIntegrationTestCase
                 'profile' => [
                     'first_name' => '傅',
                     'last_name' => '苹',
+                    'workstation_id' => 'WS-ADMIN',
                 ],
             ],
             'user role' => [
@@ -55,6 +56,7 @@ class UsersAddControllerTest extends AppIntegrationTestCase
                 'profile' => [
                     'first_name' => 'Borka',
                     'last_name' => 'Jerman Blažič',
+                    'workstation_id' => 'WS-USER',
                 ],
             ],
             'no role' => [
@@ -62,6 +64,7 @@ class UsersAddControllerTest extends AppIntegrationTestCase
                 'profile' => [
                     'first_name' => 'Aurore',
                     'last_name' => 'Avarguès-Weber',
+                    'workstation_id' => 'WS-NOROLE',
                 ],
             ],
         ];
@@ -82,6 +85,7 @@ class UsersAddControllerTest extends AppIntegrationTestCase
             $profiles = TableRegistry::getTableLocator()->get('Profiles');
             $query = $profiles->find()->where(['first_name' => $data['profile']['first_name']]);
             $this->assertEquals(1, $query->all()->count());
+            $this->assertSame($data['profile']['workstation_id'], $query->first()->workstation_id);
 
             // Check role exist
             $roles = TableRegistry::getTableLocator()->get('Roles');
@@ -113,6 +117,7 @@ class UsersAddControllerTest extends AppIntegrationTestCase
             'profile' => [
                 'first_name' => 'Aurore',
                 'last_name' => 'Avarguès-Weber',
+                'workstation_id' => 'WS-001',
             ],
         ];
 
@@ -140,6 +145,7 @@ class UsersAddControllerTest extends AppIntegrationTestCase
             'profile' => [
                 'first_name' => 'Aurore',
                 'last_name' => 'Avarguès-Weber',
+                'workstation_id' => 'WS-001',
             ],
         ];
         $this->postJson('/users.json', $data);
@@ -201,6 +207,7 @@ class UsersAddControllerTest extends AppIntegrationTestCase
             'profile' => [
                 'first_name' => 'John',
                 'last_name' => 'Doe',
+                'workstation_id' => 'WS-001',
             ],
         ];
         $this->logInAsAdmin();
@@ -220,6 +227,7 @@ class UsersAddControllerTest extends AppIntegrationTestCase
             'profile' => [
                 'first_name' => 'ada',
                 'last_name' => 'lovelace',
+                'workstation_id' => 'WS-001',
             ],
         ];
         $this->postJson('/users.json', $data);
@@ -240,6 +248,7 @@ class UsersAddControllerTest extends AppIntegrationTestCase
             'profile' => [
                 'first_name' => 'ada',
                 'last_name' => 'lovelace',
+                'workstation_id' => 'WS-001',
             ],
         ];
         $this->post('/users', $data);
@@ -257,6 +266,7 @@ class UsersAddControllerTest extends AppIntegrationTestCase
             'profile' => [
                 'first_name' => 'ada',
                 'last_name' => 'lovelace',
+                'workstation_id' => 'WS-001',
             ],
             'role_id' => $role->get('id'),
         ];
@@ -278,11 +288,65 @@ class UsersAddControllerTest extends AppIntegrationTestCase
             'profile' => [
                 'first_name' => 'ada',
                 'last_name' => 'lovelace',
+                'workstation_id' => 'WS-001',
             ],
             'role_id' => $role->get('id'),
         ];
         $this->postJson('/users.json', $data);
         $this->assertBadRequestError('Could not validate user data.');
         $this->assertResponseContains('The role does not exist.');
+    }
+
+    public function testUsersAddController_Error_WorkstationIdRequired(): void
+    {
+        RoleFactory::make()->guest()->persist();
+        RoleFactory::make()->user()->persist();
+
+        $this->loginAsAdmin();
+        $data = [
+            'username' => 'ada@passbolt.com',
+            'profile' => [
+                'first_name' => 'ada',
+                'last_name' => 'lovelace',
+            ],
+        ];
+        $this->postJson('/users.json', $data);
+        $this->assertBadRequestError('A Workstation ID is required.');
+    }
+
+    public function testUsersAddController_Error_WorkstationIdBlank(): void
+    {
+        RoleFactory::make()->guest()->persist();
+        RoleFactory::make()->user()->persist();
+
+        $this->loginAsAdmin();
+        $data = [
+            'username' => 'ada@passbolt.com',
+            'profile' => [
+                'first_name' => 'ada',
+                'last_name' => 'lovelace',
+                'workstation_id' => '   ',
+            ],
+        ];
+        $this->postJson('/users.json', $data);
+        $this->assertBadRequestError('A Workstation ID is required.');
+    }
+
+    public function testUsersAddController_Error_WorkstationIdTooLong(): void
+    {
+        RoleFactory::make()->guest()->persist();
+        RoleFactory::make()->user()->persist();
+
+        $this->loginAsAdmin();
+        $data = [
+            'username' => 'ada@passbolt.com',
+            'profile' => [
+                'first_name' => 'ada',
+                'last_name' => 'lovelace',
+                'workstation_id' => str_repeat('a', 256),
+            ],
+        ];
+        $this->postJson('/users.json', $data);
+        $this->assertBadRequestError('The Workstation ID length should be maximum 255 characters.');
     }
 }

@@ -6,7 +6,6 @@ namespace Passbolt\Requests\Test\TestCase\Service\Requests;
 use App\Error\Exception\ValidationException;
 use App\Test\Factory\UserFactory;
 use App\Test\Lib\AppTestCase;
-use App\Utility\UuidFactory;
 use Cake\Http\Exception\BadRequestException;
 use Cake\Http\Exception\ForbiddenException;
 use Passbolt\Requests\Model\Dto\RequestCreateDto;
@@ -24,10 +23,9 @@ class RequestsCreateServiceTest extends AppTestCase
 
     public function testRequestsCreateService_Success(): void
     {
-        $user = UserFactory::make()->user()->persist();
+        $user = UserFactory::make()->user()->with('Profiles', ['workstation_id' => 'WS-001'])->persist();
         $service = new RequestsCreateService();
         $dto = new RequestCreateDto([
-            'machine_id' => 'machine-01',
             'application' => 'Terminal',
             'reason' => 'Need support.',
         ]);
@@ -35,7 +33,7 @@ class RequestsCreateServiceTest extends AppTestCase
         $request = $service->create($this->makeUac($user), $dto);
 
         $this->assertSame($user->id, $request->employee_id);
-        $this->assertSame('machine-01', $request->machine_id);
+        $this->assertSame('WS-001', $request->machine_id);
         $this->assertSame('Terminal', $request->application);
         $this->assertSame('Need support.', $request->reason);
         $this->assertSame(Request::STATUS_PENDING, $request->status);
@@ -52,7 +50,17 @@ class RequestsCreateServiceTest extends AppTestCase
         new RequestCreateDto([
             'application' => 'Terminal',
             'reason' => 'Need support.',
-            'employee_id' => UuidFactory::uuid(),
+            'machine_id' => 'ATTACKER-PC',
+        ]);
+    }
+
+    public function testRequestsCreateService_RejectsOtherServerManagedFields(): void
+    {
+        $this->expectException(BadRequestException::class);
+
+        new RequestCreateDto([
+            'application' => 'Terminal',
+            'reason' => 'Need support.',
             'status' => Request::STATUS_APPROVED,
         ]);
     }
@@ -76,7 +84,7 @@ class RequestsCreateServiceTest extends AppTestCase
 
     public function testRequestsCreateService_ValidationError(): void
     {
-        $user = UserFactory::make()->user()->persist();
+        $user = UserFactory::make()->user()->with('Profiles', ['workstation_id' => 'WS-001'])->persist();
         $service = new RequestsCreateService();
         $dto = new RequestCreateDto([
             'application' => '',
@@ -84,6 +92,20 @@ class RequestsCreateServiceTest extends AppTestCase
         ]);
 
         $this->expectException(ValidationException::class);
+        $service->create($this->makeUac($user), $dto);
+    }
+
+    public function testRequestsCreateService_ErrorMissingWorkstationId(): void
+    {
+        $user = UserFactory::make()->user()->persist();
+        $service = new RequestsCreateService();
+        $dto = new RequestCreateDto([
+            'application' => 'Terminal',
+            'reason' => 'Need support.',
+        ]);
+
+        $this->expectException(BadRequestException::class);
+        $this->expectExceptionMessage('No Workstation ID is assigned to your account. Contact an administrator.');
         $service->create($this->makeUac($user), $dto);
     }
 }

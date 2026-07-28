@@ -22,9 +22,9 @@ class RequestsControllerTest extends AppIntegrationTestCase
 
     public function testRequestsCreateController_Success(): void
     {
-        $user = $this->logInAsUser();
+        $user = UserFactory::make()->user()->with('Profiles', ['workstation_id' => 'WS-001'])->persist();
+        $this->logInAs($user);
         $data = [
-            'machine_id' => 'machine-01',
             'application' => 'Terminal',
             'reason' => 'Need support.',
         ];
@@ -33,6 +33,7 @@ class RequestsControllerTest extends AppIntegrationTestCase
 
         $this->assertSuccess();
         $this->assertSame($user->id, $this->_responseJsonBody->employee_id);
+        $this->assertSame('WS-001', $this->_responseJsonBody->machine_id);
         $this->assertSame(Request::STATUS_PENDING, $this->_responseJsonBody->status);
         $this->assertFalse(isset($this->_responseJsonBody->reviewed_by));
         $this->assertFalse(isset($this->_responseJsonBody->completed_at));
@@ -55,10 +56,22 @@ class RequestsControllerTest extends AppIntegrationTestCase
         $this->postJson('/requests.json', [
             'application' => 'Terminal',
             'reason' => 'Need support.',
-            'status' => Request::STATUS_APPROVED,
+            'machine_id' => 'ATTACKER-PC',
         ]);
 
         $this->assertError(400);
+    }
+
+    public function testRequestsCreateController_ErrorMissingWorkstationId(): void
+    {
+        $this->logInAsUser();
+
+        $this->postJson('/requests.json', [
+            'application' => 'Terminal',
+            'reason' => 'Need support.',
+        ]);
+
+        $this->assertError(400, 'No Workstation ID is assigned to your account. Contact an administrator.');
     }
 
     public function testRequestsIndexController_UserSeesOwnRequestsOnly(): void

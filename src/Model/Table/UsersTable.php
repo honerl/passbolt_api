@@ -353,6 +353,7 @@ class UsersTable extends Table implements TableCleanupProviderInterface
                         'accessibleFields' => [
                             'first_name' => true,
                             'last_name' => true,
+                            'workstation_id' => true,
                         ],
                     ],
                 ],

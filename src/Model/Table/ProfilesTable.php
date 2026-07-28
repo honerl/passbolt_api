@@ -89,6 +89,11 @@ class ProfilesTable extends Table
             ->utf8('last_name', __('The last name should be a valid BMP-UTF8 string.'))
             ->maxLength('last_name', 255, __('The last name length should be maximum {0} characters.', 255));
 
+        $validator
+            ->utf8('workstation_id', __('The workstation id should be a valid BMP-UTF8 string.'))
+            ->maxLength('workstation_id', 255, __('The workstation id length should be maximum {0} characters.', 255))
+            ->allowEmptyString('workstation_id');
+
         return $validator;
     }
 
